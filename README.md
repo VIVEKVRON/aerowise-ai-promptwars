@@ -42,6 +42,20 @@ docker build -t aerowise-ai .
 docker run -p 8000:8000 -e GEMINI_API_KEY=your_key aerowise-ai
 ```
 
+## Testing & Architecture Quality
+- **Backend (`pytest`):** Covers `/api/health`, `/api/aqi` (presets + Open-Meteo mocking + 10-minute TTL cache), `/api/routine`, `/api/chat`, `/api/impact-explain`, deterministic fallback when `GEMINI_API_KEY` is absent, and Pydantic validation edge cases.
+  ```bash
+  cd backend
+  pytest --cov=. --cov-report=term-missing -v
+  ```
+- **Frontend (`vitest` + React Testing Library):** Covers deterministic carbon/PM2.5/eco-point impact math, routine toggle state updates, `RoutineTimeline`, `ImpactDashboard`, and first-paint `New Delhi, NCR — AQI 418` rendering.
+  ```bash
+  cd frontend
+  npm test
+  npm run test:coverage
+  ```
+- **Performance & CI:** FastAPI uses `GZipMiddleware`, a shared `httpx.AsyncClient` lifespan pool, and 10-minute TTL caching for AQI/routine responses; Vite splits `framer-motion`, `lucide-react`, and Radix UI vendor chunks and lazy-loads secondary modals; GitHub Actions (`.github/workflows/ci.yml`) runs both test suites and `npm run build` on every push to `main`.
+
 ## 60-Second PromptWars Demo Script
 1. **0:00–0:15 (Problem & First Paint):** Point out the **New Delhi, NCR — AQI 418 (Severe Winter Smog Alert)** banner and the tailored morning briefing for **The Sharma Family** (child + senior + asthma sensitivity).
 2. **0:15–0:30 (Interactive Impact Math):** Toggle off/on the **08:30 AM Metro + Shared EV Shuttle** or **07:00 AM Indoor Routine** switches—watch the 3 Framer Motion rings (**CO₂ Saved**, **PM2.5 Inhalation Avoided**, **Eco Points**), the **PM2.5 comparison bar**, and the **Direct Impact Explanation** update live.

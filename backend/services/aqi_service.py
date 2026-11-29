@@ -1,8 +1,19 @@
+"""Air Quality Index (AQI) service integrating Open-Meteo and instant Demo Presets."""
+
 from datetime import datetime, timezone
-from typing import Dict, List
+import time
+from typing import Dict, List, Optional, Tuple
 import httpx
 
 from models import AqiResponse, SensorNode
+
+CACHE_TTL_SECONDS = 600
+_AQI_CACHE: Dict[Tuple[str, bool], Tuple[float, AqiResponse]] = {}
+
+
+def clear_aqi_cache() -> None:
+    """Clear the in-memory AQI TTL cache (used in tests and manual resets)."""
+    _AQI_CACHE.clear()
 
 PRESET_CITIES: Dict[str, dict] = {
     "new delhi": {
@@ -103,12 +114,23 @@ def _match_preset(city_query: str) -> dict | None:
     return None
 
 
-async def fetch_aqi_for_city(city: str, live: bool = False) -> AqiResponse:
+async def fetch_aqi_for_city(
+    city: str,
+    live: bool = False,
+    client: Optional[httpx.AsyncClient] = None,
+) -> AqiResponse:
+    """Fetch AQI data for a city from Open-Meteo or instant presets, cached for 10 minutes."""
+    cache_key = (city.strip().lower(), live)
+    now_mono = time.monotonic()
+    cached = _AQI_CACHE.get(cache_key)
+    if cached and (now_mono - cached[0]) < CACHE_TTL_SECONDS:
+        return cached[1]
+
     now_iso = datetime.now(timezone.utc).isoformat()
     preset = _match_preset(city)
 
     if preset and not live:
-        return AqiResponse(
+        resp = AqiResponse(
             city=preset["city"],
             label=preset["label"],
             aqi=preset["aqi"],
@@ -121,11 +143,15 @@ async def fetch_aqi_for_city(city: str, live: bool = False) -> AqiResponse:
             standard_exposure_ug_m3=preset["standard_exposure_ug_m3"],
             sensors=[SensorNode(**s) for s in preset["sensors"]],
         )
+        _AQI_CACHE[cache_key] = (now_mono, resp)
+        return resp
 
     search_name = preset["city"].split(",")[0] if preset else city.strip()
     try:
-        async with httpx.AsyncClient(timeout=6.0) as client:
-            geo_resp = await client.get(
+        owns_client = client is None
+        http = client or httpx.AsyncClient(timeout=6.0)
+        try:
+            geo_resp = await http.get(
                 "https://geocoding-api.open-meteo.com/v1/search",
                 params={"name": search_name, "count": 1, "language": "en", "format": "json"},
             )
@@ -140,7 +166,7 @@ async def fetch_aqi_for_city(city: str, live: bool = False) -> AqiResponse:
             lon = place["longitude"]
             resolved_name = place.get("name", search_name)
 
-            aq_resp = await client.get(
+            aq_resp = await http.get(
                 "https://air-quality-api.open-meteo.com/v1/air-quality",
                 params={
                     "latitude": lat,
@@ -157,7 +183,7 @@ async def fetch_aqi_for_city(city: str, live: bool = False) -> AqiResponse:
             status, alert_level = _classify_aqi(aqi)
             standard_exposure = round(max(22.0, min(95.0, pm25 * 0.28 + 18.0)), 1)
 
-            return AqiResponse(
+            resp = AqiResponse(
                 city=resolved_name,
                 label=f"{resolved_name} — AQI {aqi} ({status})",
                 aqi=aqi,
@@ -170,9 +196,14 @@ async def fetch_aqi_for_city(city: str, live: bool = False) -> AqiResponse:
                 standard_exposure_ug_m3=standard_exposure,
                 sensors=_build_dynamic_sensors(resolved_name, aqi, pm25),
             )
+            _AQI_CACHE[cache_key] = (now_mono, resp)
+            return resp
+        finally:
+            if owns_client:
+                await http.aclose()
     except Exception:
         if preset:
-            return AqiResponse(
+            resp = AqiResponse(
                 city=preset["city"],
                 label=preset["label"],
                 aqi=preset["aqi"],
@@ -185,10 +216,12 @@ async def fetch_aqi_for_city(city: str, live: bool = False) -> AqiResponse:
                 standard_exposure_ug_m3=preset["standard_exposure_ug_m3"],
                 sensors=[SensorNode(**s) for s in preset["sensors"]],
             )
+            _AQI_CACHE[cache_key] = (now_mono, resp)
+            return resp
         fallback_aqi = 156
         fallback_pm25 = 68.4
         status, alert_level = _classify_aqi(fallback_aqi)
-        return AqiResponse(
+        resp = AqiResponse(
             city=search_name or "Urban Zone",
             label=f"{search_name or 'Urban Zone'} — AQI {fallback_aqi} ({status})",
             aqi=fallback_aqi,
@@ -201,3 +234,5 @@ async def fetch_aqi_for_city(city: str, live: bool = False) -> AqiResponse:
             standard_exposure_ug_m3=48.0,
             sensors=_build_dynamic_sensors(search_name or "Urban Zone", fallback_aqi, fallback_pm25),
         )
+        _AQI_CACHE[cache_key] = (now_mono, resp)
+        return resp

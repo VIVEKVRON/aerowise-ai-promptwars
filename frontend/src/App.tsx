@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AqiData,
   ChatMessage,
@@ -15,15 +15,19 @@ import {
   INITIAL_BRIEFING,
   PRESET_AQI_DATA,
 } from "@/data/presets";
+import { calculateImpactMetrics } from "@/lib/impact";
 import { apiUrl } from "@/lib/utils";
 import { TopNavBar } from "@/components/TopNavBar";
-import { FamilyProfileModal } from "@/components/FamilyProfileModal";
 import { AssistantPanel } from "@/components/AssistantPanel";
 import { RoutineTimeline } from "@/components/RoutineTimeline";
 import { IndoorHacksGrid } from "@/components/IndoorHacksGrid";
 import { LifestyleSwaps } from "@/components/LifestyleSwaps";
 import { ImpactDashboard } from "@/components/ImpactDashboard";
 import { CommunityHub } from "@/components/CommunityHub";
+
+const FamilyProfileModal = lazy(() =>
+  import("@/components/FamilyProfileModal").then((m) => ({ default: m.FamilyProfileModal }))
+);
 
 const STORAGE_KEYS = {
   PROFILE: "aerowise_family_profile_v1",
@@ -93,27 +97,10 @@ export default function App() {
   }, []);
 
   // Deterministic impact totals computed instantaneously on toggle
-  const impact = useMemo(() => {
-    const active = routines.filter((r) => r.enabled);
-    const co2SavedKg = active.reduce((acc, r) => acc + r.co2_kg, 0);
-    const pm25AvoidedPct = Math.min(95, active.reduce((acc, r) => acc + r.pm25_reduction_pct, 0));
-    const ecoPoints = active.reduce((acc, r) => acc + r.eco_points, 0);
-    const aerowiseExposure =
-      active.length === 0
-        ? aqiData.standard_exposure_ug_m3
-        : Math.max(
-            10,
-            Math.round(aqiData.standard_exposure_ug_m3 * (1 - pm25AvoidedPct / 100))
-          );
-
-    return {
-      activeTitles: active.map((r) => r.title),
-      co2SavedKg,
-      pm25AvoidedPct,
-      ecoPoints,
-      aerowiseExposure,
-    };
-  }, [routines, aqiData.standard_exposure_ug_m3]);
+  const impact = useMemo(
+    () => calculateImpactMetrics(routines, aqiData.standard_exposure_ug_m3),
+    [routines, aqiData.standard_exposure_ug_m3]
+  );
 
   // Debounced (600ms) call to /api/impact-explain when active routines or city change
   useEffect(() => {
@@ -170,124 +157,136 @@ export default function App() {
     familyProfile,
   ]);
 
-  const regenerateRoutine = async (targetAqi: AqiData, targetProfile: FamilyProfile) => {
-    setIsRegenerating(true);
-    try {
-      const res = await fetch(apiUrl("/api/routine"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          city: targetAqi.city,
-          aqi: targetAqi.aqi,
-          pm25: targetAqi.pm25,
-          family_profile: targetProfile,
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data.routines) && data.routines.length === 4) {
-          setRoutines(data.routines);
+  const regenerateRoutine = useCallback(
+    async (targetAqi: AqiData, targetProfile: FamilyProfile) => {
+      setIsRegenerating(true);
+      try {
+        const res = await fetch(apiUrl("/api/routine"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            city: targetAqi.city,
+            aqi: targetAqi.aqi,
+            pm25: targetAqi.pm25,
+            family_profile: targetProfile,
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.routines) && data.routines.length === 4) {
+            setRoutines(data.routines);
+          }
+          if (Array.isArray(data.hacks) && data.hacks.length > 0) {
+            setHacks(data.hacks);
+          }
+          if (Array.isArray(data.swaps) && data.swaps.length > 0) {
+            setSwaps(data.swaps);
+          }
+          if (data.briefing) {
+            setMessages([
+              { id: `briefing-${Date.now()}`, role: "assistant", content: data.briefing, source: data.source },
+            ]);
+          }
         }
-        if (Array.isArray(data.hacks) && data.hacks.length > 0) {
-          setHacks(data.hacks);
-        }
-        if (Array.isArray(data.swaps) && data.swaps.length > 0) {
-          setSwaps(data.swaps);
-        }
-        if (data.briefing) {
-          setMessages([
-            { id: `briefing-${Date.now()}`, role: "assistant", content: data.briefing, source: data.source },
-          ]);
-        }
+      } catch {
+        // Graceful local fallback already present
+      } finally {
+        setIsRegenerating(false);
       }
-    } catch {
-      // Graceful local fallback already present
-    } finally {
-      setIsRegenerating(false);
-    }
-  };
+    },
+    []
+  );
 
-  const handleSelectCity = async (city: string, live = false) => {
-    setIsLoadingAqi(true);
-    localStorage.setItem(STORAGE_KEYS.CITY, JSON.stringify(city));
-    let nextAqi: AqiData | null = null;
+  const handleSelectCity = useCallback(
+    async (city: string, live = false) => {
+      setIsLoadingAqi(true);
+      localStorage.setItem(STORAGE_KEYS.CITY, JSON.stringify(city));
+      let nextAqi: AqiData | null = null;
 
-    if (!live && PRESET_AQI_DATA[city]) {
-      nextAqi = PRESET_AQI_DATA[city];
-      setAqiData(nextAqi);
-    }
-
-    try {
-      const res = await fetch(
-        apiUrl(`/api/aqi?city=${encodeURIComponent(city)}&live=${live ? "true" : "false"}`)
-      );
-      if (res.ok) {
-        nextAqi = (await res.json()) as AqiData;
+      if (!live && PRESET_AQI_DATA[city]) {
+        nextAqi = PRESET_AQI_DATA[city];
         setAqiData(nextAqi);
       }
-    } catch {
-      // Preset already applied if available
-    } finally {
-      setIsLoadingAqi(false);
-    }
 
-    if (nextAqi) {
-      await regenerateRoutine(nextAqi, familyProfile);
-    }
-  };
+      try {
+        const res = await fetch(
+          apiUrl(`/api/aqi?city=${encodeURIComponent(city)}&live=${live ? "true" : "false"}`)
+        );
+        if (res.ok) {
+          nextAqi = (await res.json()) as AqiData;
+          setAqiData(nextAqi);
+        }
+      } catch {
+        // Preset already applied if available
+      } finally {
+        setIsLoadingAqi(false);
+      }
 
-  const handleToggleRoutine = (id: string) => {
+      if (nextAqi) {
+        await regenerateRoutine(nextAqi, familyProfile);
+      }
+    },
+    [familyProfile, regenerateRoutine]
+  );
+
+  const handleToggleRoutine = useCallback((id: string) => {
     setRoutines((prev) =>
       prev.map((item) => (item.id === id ? { ...item, enabled: !item.enabled } : item))
     );
-  };
+  }, []);
 
-  const handleSaveProfile = async (updated: FamilyProfile) => {
-    setFamilyProfile(updated);
-    await regenerateRoutine(aqiData, updated);
-  };
+  const handleSaveProfile = useCallback(
+    async (updated: FamilyProfile) => {
+      setFamilyProfile(updated);
+      await regenerateRoutine(aqiData, updated);
+    },
+    [aqiData, regenerateRoutine]
+  );
 
-  const handleSendMessage = async (text: string) => {
-    const userMsg: ChatMessage = { id: `u-${Date.now()}`, role: "user", content: text };
-    setMessages((prev) => [...prev, userMsg]);
-    setIsSendingChat(true);
+  const handleSendMessage = useCallback(
+    async (text: string) => {
+      const userMsg: ChatMessage = { id: `u-${Date.now()}`, role: "user", content: text };
+      setMessages((prev) => [...prev, userMsg]);
+      setIsSendingChat(true);
 
-    try {
-      const res = await fetch(apiUrl("/api/chat"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: text,
-          city: aqiData.city,
-          aqi: aqiData.aqi,
-          pm25: aqiData.pm25,
-          family_profile: familyProfile,
-          history: messages.slice(-4).map((m) => ({ role: m.role, content: m.content })),
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
+      try {
+        const res = await fetch(apiUrl("/api/chat"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: text,
+            city: aqiData.city,
+            aqi: aqiData.aqi,
+            pm25: aqiData.pm25,
+            family_profile: familyProfile,
+            history: messages.slice(-4).map((m) => ({ role: m.role, content: m.content })),
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setMessages((prev) => [
+            ...prev,
+            { id: `a-${Date.now()}`, role: "assistant", content: data.reply, source: data.source },
+          ]);
+        } else {
+          throw new Error("Chat request failed");
+        }
+      } catch {
         setMessages((prev) => [
           ...prev,
-          { id: `a-${Date.now()}`, role: "assistant", content: data.reply, source: data.source },
+          {
+            id: `a-${Date.now()}`,
+            role: "assistant",
+            content: `**AeroWise Guidance (${aqiData.city}, AQI ${aqiData.aqi}):**\n- Prioritize **${familyProfile.commute_mode}** and keep ${familyProfile.child_name} indoors during peak haze.\n- Use the 1:00 PM – 1:20 PM micro-ventilation window.`,
+            source: "fallback",
+          },
         ]);
-      } else {
-        throw new Error("Chat request failed");
+      } finally {
+        setIsSendingChat(false);
       }
-    } catch {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `a-${Date.now()}`,
-          role: "assistant",
-          content: `**AeroWise Guidance (${aqiData.city}, AQI ${aqiData.aqi}):**\n- Prioritize **${familyProfile.commute_mode}** and keep ${familyProfile.child_name} indoors during peak haze.\n- Use the 1:00 PM – 1:20 PM micro-ventilation window.`,
-          source: "fallback",
-        },
-      ]);
-    } finally {
-      setIsSendingChat(false);
-    }
-  };
+    },
+    [aqiData.city, aqiData.aqi, aqiData.pm25, familyProfile, messages]
+  );
 
   const filteredRoutines = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -371,12 +370,14 @@ export default function App() {
         </div>
       </footer>
 
-      <FamilyProfileModal
-        open={profileModalOpen}
-        onOpenChange={setProfileModalOpen}
-        profile={familyProfile}
-        onSave={handleSaveProfile}
-      />
+      <Suspense fallback={null}>
+        <FamilyProfileModal
+          open={profileModalOpen}
+          onOpenChange={setProfileModalOpen}
+          profile={familyProfile}
+          onSave={handleSaveProfile}
+        />
+      </Suspense>
     </div>
   );
 }

@@ -1,8 +1,19 @@
+"""GenAI service powered by Google Gemini with TTL caching and deterministic fallbacks."""
+
 import json
 import os
-from typing import List
+import time
+from typing import Dict, List, Tuple
 from google import genai
 from google.genai import types
+
+ROUTINE_CACHE_TTL_SECONDS = 600
+_ROUTINE_CACHE: Dict[Tuple[str, int, Tuple[str, ...], str], Tuple[float, "RoutineResponse"]] = {}
+
+
+def clear_routine_cache() -> None:
+    """Clear the in-memory routine TTL cache (used in tests)."""
+    _ROUTINE_CACHE.clear()
 
 from models import (
     ChatRequest,
@@ -210,9 +221,23 @@ def _fallback_routine(req: RoutineRequest) -> RoutineResponse:
 
 
 async def generate_routine(req: RoutineRequest) -> RoutineResponse:
+    """Generate or return cached 4-slot daily routine, hacks, and swaps for the household."""
+    cache_key = (
+        req.city.strip().lower(),
+        req.aqi,
+        tuple(sorted(s.lower() for s in req.family_profile.sensitivities)),
+        req.family_profile.commute_mode.strip().lower(),
+    )
+    now_mono = time.monotonic()
+    cached = _ROUTINE_CACHE.get(cache_key)
+    if cached and (now_mono - cached[0]) < ROUTINE_CACHE_TTL_SECONDS:
+        return cached[1]
+
     client = _get_client()
     if not client:
-        return _fallback_routine(req)
+        resp = _fallback_routine(req)
+        _ROUTINE_CACHE[cache_key] = (now_mono, resp)
+        return resp
 
     prompt = (
         f"You are AeroWise AI, an urban air quality assistant. "
@@ -243,10 +268,15 @@ async def generate_routine(req: RoutineRequest) -> RoutineResponse:
         data["source"] = "gemini"
         parsed = RoutineResponse(**data)
         if len(parsed.routines) != 4:
-            return _fallback_routine(req)
+            resp = _fallback_routine(req)
+            _ROUTINE_CACHE[cache_key] = (now_mono, resp)
+            return resp
+        _ROUTINE_CACHE[cache_key] = (now_mono, parsed)
         return parsed
     except Exception:
-        return _fallback_routine(req)
+        resp = _fallback_routine(req)
+        _ROUTINE_CACHE[cache_key] = (now_mono, resp)
+        return resp
 
 
 async def generate_chat_reply(req: ChatRequest) -> ChatResponse:
