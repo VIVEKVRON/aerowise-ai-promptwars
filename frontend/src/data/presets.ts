@@ -1,0 +1,196 @@
+import { AqiData, FamilyProfile, IndoorHack, LifestyleSwap, RoutineItem } from "@/types/aerowise";
+
+export const DEFAULT_FAMILY_PROFILE: FamilyProfile = {
+  family_name: "The Sharma Family",
+  members_count: 4,
+  children_count: 1,
+  seniors_count: 1,
+  sensitivities: ["Asthma", "Child", "Senior"],
+  commute_mode: "Metro + Shared EV",
+  child_name: "Aarav (7yo)",
+};
+
+export const PRESET_AQI_DATA: Record<string, AqiData> = {
+  "New Delhi": {
+    city: "New Delhi, NCR",
+    label: "New Delhi, NCR — AQI 418 (Severe Winter Smog Alert)",
+    aqi: 418,
+    pm25: 390,
+    pm10: 462,
+    status: "Severe Winter Smog",
+    alert_level: "severe",
+    source: "preset",
+    updated_at: new Date().toISOString(),
+    standard_exposure_ug_m3: 85,
+    sensors: [
+      { id: "s1", name: "Lodhi Colony Node", aqi: 398, pm25: 362, kind: "sensor", x: 24, y: 38, status: "Severe" },
+      { id: "s2", name: "Connaught Place Sensor", aqi: 426, pm25: 401, kind: "sensor", x: 52, y: 28, status: "Severe" },
+      { id: "s3", name: "Hauz Khas EV Hub", aqi: 342, pm25: 298, kind: "ev_shuttle", x: 38, y: 68, status: "EV Shuttle Active" },
+      { id: "s4", name: "Indraprastha Park Node", aqi: 310, pm25: 265, kind: "sensor", x: 74, y: 48, status: "Very Poor" },
+      { id: "s5", name: "Nehru Place EV Stop", aqi: 355, pm25: 312, kind: "ev_shuttle", x: 66, y: 76, status: "EV Shuttle Active" },
+    ],
+  },
+  Bengaluru: {
+    city: "Bengaluru",
+    label: "Bengaluru — AQI 112 (Moderate Urban Haze)",
+    aqi: 112,
+    pm25: 41.5,
+    pm10: 78,
+    status: "Moderate",
+    alert_level: "moderate",
+    source: "preset",
+    updated_at: new Date().toISOString(),
+    standard_exposure_ug_m3: 36,
+    sensors: [
+      { id: "s1", name: "Indiranagar Green Node", aqi: 96, pm25: 34, kind: "sensor", x: 28, y: 35, status: "Satisfactory" },
+      { id: "s2", name: "Silk Board Junction", aqi: 148, pm25: 58, kind: "sensor", x: 56, y: 66, status: "Moderate" },
+      { id: "s3", name: "MG Road EV Shuttle", aqi: 104, pm25: 38, kind: "ev_shuttle", x: 45, y: 32, status: "EV Shuttle Active" },
+      { id: "s4", name: "Cubbon Park Canopy", aqi: 82, pm25: 27, kind: "sensor", x: 32, y: 54, status: "Satisfactory" },
+      { id: "s5", name: "Whitefield EV Loop", aqi: 118, pm25: 44, kind: "ev_shuttle", x: 76, y: 42, status: "EV Shuttle Active" },
+    ],
+  },
+  Mumbai: {
+    city: "Mumbai",
+    label: "Mumbai — AQI 186 (Poor Coastal Inversion)",
+    aqi: 186,
+    pm25: 98,
+    pm10: 154,
+    status: "Poor",
+    alert_level: "poor",
+    source: "preset",
+    updated_at: new Date().toISOString(),
+    standard_exposure_ug_m3: 54,
+    sensors: [
+      { id: "s1", name: "Bandra Kurla Sensor", aqi: 194, pm25: 104, kind: "sensor", x: 34, y: 44, status: "Poor" },
+      { id: "s2", name: "Worli Seaface Node", aqi: 142, pm25: 68, kind: "sensor", x: 22, y: 64, status: "Moderate" },
+      { id: "s3", name: "Dadar EV Feeder", aqi: 176, pm25: 92, kind: "ev_shuttle", x: 48, y: 52, status: "EV Shuttle Active" },
+      { id: "s4", name: "Powai Lake Node", aqi: 158, pm25: 79, kind: "sensor", x: 68, y: 28, status: "Moderate" },
+      { id: "s5", name: "Andheri Metro EV Stop", aqi: 202, pm25: 112, kind: "ev_shuttle", x: 62, y: 70, status: "EV Shuttle Active" },
+    ],
+  },
+};
+
+export const DEFAULT_ROUTINES: RoutineItem[] = [
+  {
+    id: "morning",
+    time: "07:00 AM",
+    slot_label: "Morning",
+    title: "Indoor Routine Only • HEPA Air Purifier ON • Skip morning outdoor jog",
+    subtitle: "-85% PM2.5 exposure",
+    icon: "home",
+    enabled: true,
+    co2_kg: 0.8,
+    pm25_reduction_pct: 24,
+    eco_points: 35,
+    exposure_ug_m3: 18,
+  },
+  {
+    id: "commute",
+    time: "08:30 AM",
+    slot_label: "Commute",
+    title: "Metro + Shared EV Shuttle",
+    subtitle: "Avoided 4.8 kg CO₂ • Clearest underground air route",
+    icon: "train",
+    enabled: true,
+    co2_kg: 4.8,
+    pm25_reduction_pct: 26,
+    eco_points: 45,
+    exposure_ug_m3: 22,
+  },
+  {
+    id: "midday",
+    time: "12:30 PM",
+    slot_label: "Midday",
+    title: "Micro-Ventilation Window",
+    subtitle: "(1:00 PM - 1:20 PM) • Avoid peak afternoon outdoor haze",
+    icon: "wind",
+    enabled: true,
+    co2_kg: 0.5,
+    pm25_reduction_pct: 14,
+    eco_points: 30,
+    exposure_ug_m3: 24,
+  },
+  {
+    id: "evening",
+    time: "06:30 PM",
+    slot_label: "Evening",
+    title: "Community Indoor Carpool & Co-delivery",
+    subtitle: "Eliminates 2 extra neighbourhood trips • +30 Eco Points",
+    icon: "car",
+    enabled: true,
+    co2_kg: 0.7,
+    pm25_reduction_pct: 10,
+    eco_points: 30,
+    exposure_ug_m3: 21,
+  },
+];
+
+export const DEFAULT_HACKS: IndoorHack[] = [
+  {
+    id: "hack-hepa",
+    title: "DIY Box-Fan HEPA Hack",
+    summary: "Mini diagram Fan + MERV 13 Filter • Cleans 300 sq ft, 90% PM2.5 reduction",
+    tag: "90% PM2.5 Cut",
+    icon: "fan",
+    steps: [
+      "Obtain a 20-inch box fan and a MERV-13 pleated furnace filter (20x20x1 in).",
+      "Align the filter's airflow arrow toward the back intake of the box fan.",
+      "Seal all four edges tightly to the fan housing with duct tape so no air bypasses.",
+      "Run on medium speed in the living room or child's bedroom for 30-45 minutes.",
+    ],
+  },
+  {
+    id: "hack-kitchen",
+    title: "Kitchen Smog Mitigation",
+    summary: "Prompt: Use induction cooktop, run exhaust at 1:30 PM for 15 mins",
+    tag: "Low Indoor NO₂",
+    icon: "cooking",
+    steps: [
+      "Prefer induction or electric kettle over open LPG flame during severe smog days.",
+      "Turn on the kitchen exhaust hood 5 minutes before cooking and keep it on 10 minutes after.",
+      "Batch-cook during the 1:00 PM - 1:30 PM midday thermal mixing window.",
+    ],
+  },
+  {
+    id: "hack-biofilter",
+    title: "Natural Air Bio-Filter",
+    summary: "Snake plant & Areca placement + smart humidity control at 45%",
+    tag: "45% RH Target",
+    icon: "plant",
+    steps: [
+      "Place 2-3 Areca palms in the living area and Snake plants in bedrooms.",
+      "Maintain indoor relative humidity between 40% and 45% to help airborne particulates settle.",
+      "Wipe plant leaves weekly with a damp cloth so dust does not block stomata.",
+    ],
+  },
+];
+
+export const DEFAULT_SWAPS: LifestyleSwap[] = [
+  {
+    id: "swap-commute",
+    category: "Commute",
+    standard_title: "Solo Petrol Car Commute",
+    standard_metrics: "15.2 kg CO₂, High Exposure",
+    aerowise_title: "Metro + Shared EV",
+    aerowise_metrics: "1.8 kg CO₂, -85% PM2.5 Inhalation",
+  },
+  {
+    id: "swap-cooking",
+    category: "Cooking",
+    standard_title: "Peak-Hour Gas Stove Frying",
+    standard_metrics: "4.1 kg CO₂, +180 µg/m³ Indoor Spike",
+    aerowise_title: "Induction + Midday Batch Prep",
+    aerowise_metrics: "0.9 kg CO₂, -78% Indoor PM2.5",
+  },
+  {
+    id: "swap-delivery",
+    category: "Deliveries",
+    standard_title: "3x Separate Instant Bike Trips",
+    standard_metrics: "3.6 kg CO₂, High Curbside Exhaust",
+    aerowise_title: "Neighborhood Co-Delivery Slot",
+    aerowise_metrics: "0.4 kg CO₂, -88% Local Tailpipe Emissions",
+  },
+];
+
+export const INITIAL_BRIEFING =
+  "Good morning! Today's smog is severe (AQI 418, PM2.5: 390 µg/m³).\n\nI have tailored your family's routine:\n- Keep Aarav (7yo) indoors; skip outdoor recess.\n- Commute via Metro & EV shuttle rather than driving.\n- Run DIY Box-Fan HEPA hack in living room (30 mins).\n- Peak window for rapid kitchen exhaust: 1:30 PM.";
