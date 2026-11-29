@@ -33,32 +33,32 @@ export const LifestyleSwaps: React.FC<LifestyleSwapsProps> = ({ swaps }) => {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 items-center gap-3 md:grid-cols-[1fr_auto_1fr]">
+      <div className="grid grid-cols-1 items-stretch gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         {/* Standard Routine */}
-        <div className="flex items-center gap-3 rounded-xl border border-[#1E2D45] bg-[#0E1726] p-3">
+        <div className="flex min-w-0 items-center gap-3 rounded-xl border border-[#1E2D45] bg-[#0E1726] p-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-slate-800 text-slate-400">
             <Car className="h-4 w-4" />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="text-[11px] text-slate-400">Your Standard Routine:</p>
-            <p className="truncate text-xs font-semibold text-slate-100">{current.standard_title}</p>
-            <p className="truncate text-[11px] text-slate-400">{current.standard_metrics}</p>
+            <p className="text-xs font-semibold leading-snug text-slate-100">{current.standard_title}</p>
+            <p className="mt-0.5 text-[11px] leading-snug text-slate-400">{current.standard_metrics}</p>
           </div>
         </div>
 
-        <div className="mx-auto flex h-7 w-7 items-center justify-center rounded-full border border-[#1E2D45] bg-[#0B1220] text-[10px] font-bold text-slate-400">
+        <div className="mx-auto my-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#1E2D45] bg-[#0B1220] text-[10px] font-bold text-slate-400">
           VS
         </div>
 
         {/* AI Smog-Safe Route */}
-        <div className="flex items-center gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3">
+        <div className="flex min-w-0 items-center gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/20 text-emerald-300">
             <TrainFront className="h-4 w-4" />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="text-[11px] text-emerald-300">AI Smog-Safe Route:</p>
-            <p className="truncate text-xs font-semibold text-white">{current.aerowise_title}</p>
-            <p className="truncate text-[11px] text-emerald-300/90">{current.aerowise_metrics}</p>
+            <p className="text-xs font-semibold leading-snug text-white">{current.aerowise_title}</p>
+            <p className="mt-0.5 text-[11px] leading-snug text-emerald-300/90">{current.aerowise_metrics}</p>
           </div>
         </div>
       </div>
