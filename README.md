@@ -2,6 +2,10 @@
 
 Built for **Hack2skill PromptWars (Challenge 6: Urban Air Quality Assistant)**, **AeroWise AI** helps families and communities navigate severe winter smog and urban air pollution with tailored low-emission daily routines, indoor air quality hacks, sustainable lifestyle swaps, and real-time health & carbon impact quantification.
 
+## Live Demo & Submission Links
+- **Live App (Render):** https://aerowise-ai.onrender.com
+- **Demo Video Walkthrough:** https://drive.google.com/file/d/1vozFqi8Sq9sbfDLDD03W4ivoeu70_rct/view?usp=sharing
+
 ## Architecture Overview
 - **Frontend (`frontend/`):** React + TypeScript + Vite + Tailwind CSS + Radix (`shadcn/ui` primitives) + Framer Motion + Lucide icons.
   - Loads immediately with the **New Delhi, NCR (AQI 418)** severe winter smog preset.
