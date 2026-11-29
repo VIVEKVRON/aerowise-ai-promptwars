@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { COMMUTE_OPTIONS, SENSITIVITY_OPTIONS } from "@/constants/aerowise";
 import { FamilyProfile } from "@/types/aerowise";
 import {
   Dialog,
@@ -14,14 +15,6 @@ interface FamilyProfileModalProps {
   profile: FamilyProfile;
   onSave: (updated: FamilyProfile) => void;
 }
-
-const SENSITIVITY_OPTIONS = ["Asthma", "Child", "Senior", "Allergies", "Cardiac"];
-const COMMUTE_OPTIONS = [
-  "Metro + Shared EV",
-  "Electric Scooter",
-  "Carpool EV",
-  "Work From Home",
-];
 
 export const FamilyProfileModal: React.FC<FamilyProfileModalProps> = ({
   open,
@@ -63,8 +56,11 @@ export const FamilyProfileModal: React.FC<FamilyProfileModalProps> = ({
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">Family Name</label>
+              <label htmlFor="family-name-input" className="mb-1 block text-xs font-medium text-slate-200">
+                Family Name
+              </label>
               <input
+                id="family-name-input"
                 type="text"
                 value={form.family_name}
                 onChange={(e) => setForm({ ...form, family_name: e.target.value })}
@@ -73,8 +69,11 @@ export const FamilyProfileModal: React.FC<FamilyProfileModalProps> = ({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">Child Name / Age</label>
+              <label htmlFor="child-name-input" className="mb-1 block text-xs font-medium text-slate-200">
+                Child Name / Age
+              </label>
               <input
+                id="child-name-input"
                 type="text"
                 value={form.child_name}
                 onChange={(e) => setForm({ ...form, child_name: e.target.value })}
@@ -85,8 +84,11 @@ export const FamilyProfileModal: React.FC<FamilyProfileModalProps> = ({
 
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">Members</label>
+              <label htmlFor="members-count-input" className="mb-1 block text-xs font-medium text-slate-200">
+                Members
+              </label>
               <input
+                id="members-count-input"
                 type="number"
                 min={1}
                 max={12}
@@ -96,8 +98,11 @@ export const FamilyProfileModal: React.FC<FamilyProfileModalProps> = ({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">Children</label>
+              <label htmlFor="children-count-input" className="mb-1 block text-xs font-medium text-slate-200">
+                Children
+              </label>
               <input
+                id="children-count-input"
                 type="number"
                 min={0}
                 max={8}
@@ -107,8 +112,11 @@ export const FamilyProfileModal: React.FC<FamilyProfileModalProps> = ({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">Seniors</label>
+              <label htmlFor="seniors-count-input" className="mb-1 block text-xs font-medium text-slate-200">
+                Seniors
+              </label>
               <input
+                id="seniors-count-input"
                 type="number"
                 min={0}
                 max={8}
@@ -119,8 +127,10 @@ export const FamilyProfileModal: React.FC<FamilyProfileModalProps> = ({
             </div>
           </div>
 
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-300">Health Sensitivities</label>
+          <fieldset>
+            <legend className="mb-1.5 block text-xs font-medium text-slate-200">
+              Health Sensitivities
+            </legend>
             <div className="flex flex-wrap gap-2">
               {SENSITIVITY_OPTIONS.map((item) => {
                 const active = form.sensitivities.includes(item);
@@ -128,11 +138,12 @@ export const FamilyProfileModal: React.FC<FamilyProfileModalProps> = ({
                   <button
                     key={item}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => toggleSensitivity(item)}
-                    className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                    className={`rounded-full border px-3 py-1 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
                       active
-                        ? "border-emerald-500/50 bg-emerald-500/20 text-emerald-300"
-                        : "border-[#1E2D45] bg-[#0B1220] text-slate-400 hover:text-slate-200"
+                        ? "border-emerald-500/50 bg-emerald-500/20 text-emerald-200"
+                        : "border-[#1E2D45] bg-[#0B1220] text-slate-300 hover:text-white"
                     }`}
                   >
                     {item}
@@ -140,11 +151,14 @@ export const FamilyProfileModal: React.FC<FamilyProfileModalProps> = ({
                 );
               })}
             </div>
-          </div>
+          </fieldset>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-300">Primary Commute Mode</label>
+            <label htmlFor="commute-mode-select" className="mb-1.5 block text-xs font-medium text-slate-200">
+              Primary Commute Mode
+            </label>
             <select
+              id="commute-mode-select"
               value={form.commute_mode}
               onChange={(e) => setForm({ ...form, commute_mode: e.target.value })}
               className="w-full rounded-lg border border-[#1E2D45] bg-[#0B1220] px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
@@ -161,14 +175,14 @@ export const FamilyProfileModal: React.FC<FamilyProfileModalProps> = ({
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="rounded-lg border border-[#1E2D45] px-4 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800"
+              className="rounded-lg border border-[#1E2D45] px-4 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
             >
               Cancel
             </button>
             <button
               type="submit"
               data-testid="save-profile-btn"
-              className="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400"
+              className="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
             >
               Save &amp; Re-tailor Routine
             </button>

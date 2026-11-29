@@ -5,19 +5,29 @@
 backend/.env
 frontend/.env
 
-# Python virtualenvs & caches
+# Python virtualenvs, test & lint caches
 venv/
 .venv/
 backend/.venv/
 __pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 *.py[cod]
 *$py.class
 
-# Node / Vite
+# Node / Vite / Vitest
 node_modules/
 frontend/node_modules/
 frontend/dist/
+frontend/coverage/
 .vite/
+
+# Local media exports
+*.mp4
+*.mp3
 
 # OS / Editor
 .DS_Store

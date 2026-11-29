@@ -1,5 +1,6 @@
 """FastAPI application entrypoint for AeroWise AI."""
 
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -11,6 +12,10 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from core.config import settings
+from core.exceptions import register_exception_handlers
+from core.logging import get_logger
+from core.security import RateLimitMiddleware, SecurityHeadersMiddleware
 from models import (
     AqiResponse,
     ChatRequest,
@@ -29,25 +34,32 @@ from services.genai_service import (
 )
 
 load_dotenv()
+logger = get_logger("aerowise.app")
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Manage a shared httpx.AsyncClient connection pool across app lifetime."""
-    async with httpx.AsyncClient(timeout=6.0) as client:
+    async with httpx.AsyncClient(timeout=settings.http_timeout_seconds) as client:
         app.state.http_client = client
+        logger.info("AeroWise AI backend started (gemini_configured=%s)", is_gemini_configured())
         yield
+        logger.info("AeroWise AI backend shutting down")
 
 
-app = FastAPI(title="AeroWise AI API", version="1.4.0", lifespan=lifespan)
+app = FastAPI(title=settings.app_title, version=settings.app_version, lifespan=lifespan)
+
+register_exception_handlers(app)
 
 app.add_middleware(GZipMiddleware, minimum_size=500)
+app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(RateLimitMiddleware)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=settings.allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type"],
 )
 
 
@@ -97,7 +109,7 @@ if DIST_DIR.exists():
         app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
 
     @app.get("/{full_path:path}")
-    async def serve_spa(full_path: str):
+    async def serve_spa(full_path: str) -> FileResponse:
         """Serve static assets or fall back to index.html for SPA routing."""
         candidate = DIST_DIR / full_path
         if full_path and candidate.is_file():

@@ -29,7 +29,13 @@ const ProgressRing: React.FC<RingProps> = ({ valueText, subText, label, percent,
   return (
     <div className="flex flex-col items-center text-center">
       <div className="relative flex h-24 w-24 items-center justify-center">
-        <svg className="h-24 w-24 -rotate-90" viewBox="0 0 84 84">
+        <svg
+          className="h-24 w-24 -rotate-90"
+          viewBox="0 0 84 84"
+          role="img"
+          aria-label={`${label}: ${valueText} ${subText}`}
+        >
+          <title>{`${label}: ${valueText} ${subText}`}</title>
           <circle
             cx="42"
             cy="42"
@@ -56,10 +62,10 @@ const ProgressRing: React.FC<RingProps> = ({ valueText, subText, label, percent,
           <span className="text-base font-bold text-white" data-testid={`ring-${label}`}>
             {valueText}
           </span>
-          <span className="text-[10px] text-slate-400">{subText}</span>
+          <span className="text-[10px] text-slate-300">{subText}</span>
         </div>
       </div>
-      <span className="mt-1 text-[11px] font-medium text-slate-300">{label}</span>
+      <span className="mt-1 text-[11px] font-medium text-slate-200">{label}</span>
     </div>
   );
 };
@@ -75,17 +81,29 @@ export const ImpactDashboard: React.FC<ImpactDashboardProps> = ({
 }) => {
   const co2Pct = Math.min(100, (co2SavedKg / 8) * 100);
   const pointsPct = Math.min(100, (ecoPoints / 160) * 100);
-  const aeroBarWidth = Math.max(8, Math.min(100, (aerowiseExposure / Math.max(1, standardExposure)) * 100));
+  const aeroBarWidth = Math.max(
+    8,
+    Math.min(100, (aerowiseExposure / Math.max(1, standardExposure)) * 100)
+  );
 
   return (
-    <section className="rounded-2xl border border-[#1E2D45] bg-[#131D2E] p-4 shadow-xl">
+    <section
+      aria-labelledby="impact-dashboard-heading"
+      className="rounded-2xl border border-[#1E2D45] bg-[#131D2E] p-4 shadow-xl"
+    >
       <div className="mb-3 flex items-center gap-2">
-        <Target className="h-4 w-4 text-emerald-400" />
-        <h2 className="text-sm font-semibold text-white">Direct Impact of Your Choices</h2>
+        <Target className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+        <h2 id="impact-dashboard-heading" className="text-sm font-semibold text-white">
+          Direct Impact of Your Choices
+        </h2>
       </div>
 
       {/* 3 Animated Rings */}
-      <div className="grid grid-cols-3 gap-2 py-1">
+      <div
+        className="grid grid-cols-3 gap-2 py-1"
+        aria-live="polite"
+        aria-label="Live daily carbon and respiratory impact totals"
+      >
         <ProgressRing
           valueText={`-${co2SavedKg.toFixed(1)}`}
           subText="kg CO₂"
@@ -111,21 +129,21 @@ export const ImpactDashboard: React.FC<ImpactDashboardProps> = ({
 
       {/* PM2.5 Inhalation Saved Comparison Bar */}
       <div className="mt-4 rounded-xl border border-[#1E2D45] bg-[#0E1726] p-3">
-        <p className="mb-2 text-xs font-semibold text-slate-200">PM2.5 Inhalation Saved</p>
+        <h3 className="mb-2 text-xs font-semibold text-slate-200">PM2.5 Inhalation Saved</h3>
 
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-[11px]">
-            <span className="w-28 shrink-0 text-slate-400">Standard exposure</span>
+            <span className="w-28 shrink-0 text-slate-300">Standard exposure</span>
             <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-800">
-              <div className="h-full w-full rounded-full bg-slate-500/70" />
+              <div className="h-full w-full rounded-full bg-slate-500/80" />
             </div>
-            <span className="w-14 text-right font-medium text-slate-300">
+            <span className="w-14 text-right font-medium text-slate-200">
               {standardExposure.toFixed(0)} µg/m³
             </span>
           </div>
 
           <div className="flex items-center gap-2 text-[11px]">
-            <span className="w-28 shrink-0 text-slate-300">AeroWise route</span>
+            <span className="w-28 shrink-0 text-slate-200">AeroWise route</span>
             <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-800">
               <motion.div
                 className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400"
@@ -142,13 +160,16 @@ export const ImpactDashboard: React.FC<ImpactDashboardProps> = ({
       </div>
 
       {/* Direct Impact Explanation */}
-      <div className="mt-3 rounded-xl border border-amber-500/35 bg-gradient-to-br from-amber-500/10 to-teal-500/10 p-3">
-        <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-amber-300">
-          <Lightbulb className="h-3.5 w-3.5" />
-          <span>Direct Impact Explanation</span>
-          {isExplaining && <span className="ml-auto text-[10px] text-slate-400">Updating...</span>}
+      <div
+        aria-live="polite"
+        className="mt-3 rounded-xl border border-amber-500/35 bg-gradient-to-br from-amber-500/10 to-teal-500/10 p-3"
+      >
+        <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-amber-200">
+          <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
+          <h3>Direct Impact Explanation</h3>
+          {isExplaining && <span className="ml-auto text-[10px] text-slate-300">Updating...</span>}
         </div>
-        <p className="text-xs leading-relaxed text-slate-200" data-testid="impact-explanation">
+        <p className="text-xs leading-relaxed text-slate-100" data-testid="impact-explanation">
           {explanation}
         </p>
       </div>

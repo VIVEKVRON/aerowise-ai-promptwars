@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { ImpactDashboard } from "@/components/ImpactDashboard";
 import { RoutineTimeline } from "@/components/RoutineTimeline";
 import { DEFAULT_ROUTINES, PRESET_AQI_DATA } from "@/data/presets";
@@ -58,10 +58,12 @@ describe("RoutineTimeline & ImpactDashboard", () => {
     expect(screen.getByTestId("impact-explanation")).toHaveTextContent("cut PM2.5 risk");
   });
 
-  it("loads New Delhi AQI 418 on first paint and updates rings on routine toggle", () => {
+  it("loads New Delhi AQI 418 on first paint and updates rings on routine toggle", async () => {
     render(<App />);
 
-    expect(screen.getByTestId("city-selector-btn")).toHaveTextContent("New Delhi, NCR — AQI 418");
+    await waitFor(() => {
+      expect(screen.getByTestId("city-selector-btn")).toHaveTextContent("New Delhi, NCR — AQI 418");
+    });
     expect(screen.getByTestId("ring-Saved Today")).toHaveTextContent("-6.8");
 
     fireEvent.click(screen.getByTestId("routine-switch-commute"));

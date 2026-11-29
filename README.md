@@ -43,18 +43,22 @@ docker run -p 8000:8000 -e GEMINI_API_KEY=your_key aerowise-ai
 ```
 
 ## Testing & Architecture Quality
-- **Backend (`pytest`):** Covers `/api/health`, `/api/aqi` (presets + Open-Meteo mocking + 10-minute TTL cache), `/api/routine`, `/api/chat`, `/api/impact-explain`, deterministic fallback when `GEMINI_API_KEY` is absent, and Pydantic validation edge cases.
+- **Backend (`pytest` + `ruff` + `mypy`):** Covers `/api/health`, `/api/aqi` (presets + Open-Meteo mocking + timeout fallback + 10-minute TTL cache), `/api/routine`, `/api/chat`, `/api/impact-explain`, security headers, sliding-window IP rate limiting (`429`), strict CORS origin filtering, and Pydantic `422` validation bounds (`90%+` coverage, `--cov-fail-under=85`).
   ```bash
   cd backend
-  pytest --cov=. --cov-report=term-missing -v
+  ruff check .
+  mypy .
+  pytest
   ```
-- **Frontend (`vitest` + React Testing Library):** Covers deterministic carbon/PM2.5/eco-point impact math, routine toggle state updates, `RoutineTimeline`, `ImpactDashboard`, and first-paint `New Delhi, NCR — AQI 418` rendering.
+- **Frontend (`vitest` + React Testing Library + `eslint-plugin-jsx-a11y`):** Covers deterministic carbon/PM2.5/eco-point impact math, routine toggle persistence in `localStorage`, keyboard navigation (`Enter`/`Space` on SVG map pins), `aria-live` landmarks, `ErrorBoundary` recovery, and lazy-loaded modals.
   ```bash
   cd frontend
+  npm run lint
+  npx tsc --noEmit
   npm test
-  npm run test:coverage
+  npm run build
   ```
-- **Performance & CI:** FastAPI uses `GZipMiddleware`, a shared `httpx.AsyncClient` lifespan pool, and 10-minute TTL caching for AQI/routine responses; Vite splits `framer-motion`, `lucide-react`, and Radix UI vendor chunks and lazy-loads secondary modals; GitHub Actions (`.github/workflows/ci.yml`) runs both test suites and `npm run build` on every push to `main`.
+- **Security & Performance:** FastAPI runs as a non-root container user (`appuser`) with Docker `HEALTHCHECK`, `GZipMiddleware`, `SecurityHeadersMiddleware` (CSP, `X-Frame-Options: DENY`, `nosniff`, `Permissions-Policy`), and a shared `httpx.AsyncClient` lifespan pool; Vite splits `framer-motion`, `lucide-react`, and Radix UI vendor chunks while wrapping the UI in `<MotionConfig reducedMotion="user">` and a skip-to-content landmark. GitHub Actions (`.github/workflows/ci.yml`) runs every check on push to `main`.
 
 ## 60-Second PromptWars Demo Script
 1. **0:00–0:15 (Problem & First Paint):** Point out the **New Delhi, NCR — AQI 418 (Severe Winter Smog Alert)** banner and the tailored morning briefing for **The Sharma Family** (child + senior + asthma sensitivity).
